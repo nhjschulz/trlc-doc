@@ -157,11 +157,12 @@ def test_step_order(project: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     assert executed == ["check", "trace"]
 
 
-def test_exit_code(tmp_path: Path) -> None:
+def test_exit_code(tmp_path: Path, capsys: pytest.CaptureFixture) -> None:
     """The exit code is 0 on success, 1 on findings and 2 on build errors.
 
     Args:
         tmp_path (Path): pytest temporary folder.
+        capsys (pytest.CaptureFixture): pytest output capture.
     """
     passing = make_project(tmp_path / "passing")
     assert cli.main(["-c", str(passing), "tests"]) == 0
@@ -170,6 +171,34 @@ def test_exit_code(tmp_path: Path) -> None:
     assert cli.main(["-c", str(failing), "tests"]) == 1
 
     assert cli.main(["-c", str(tmp_path / "missing.yaml"), "check"]) == 2
+    capsys.readouterr()
+
+    # A missing program of a configured command is a build error, not a traceback.
+    root = tmp_path / "missing_program"
+    make_project(root)
+    data = base_config()
+    data["tests"] = {
+        "runner": "command",
+        "command": ["no-such-tool-xyz"],
+        "junit": "out/results.xml",
+        "link": data["tests"]["link"],
+    }
+    project = write_config(root, data)
+    assert cli.main(["-c", str(project), "tests"]) == 2
+    output = capsys.readouterr()
+    assert "Program 'no-such-tool-xyz' not found, check tests.command in the configuration" in output.err
+    assert "Traceback" not in output.out + output.err
+
+    # Only the command document and no tracing, so nothing else stops the html step first.
+    del data["trace"]
+    data["documents"] = [
+        {"id": "api", "title": "API", "type": "command", "command": ["no-such-tool-xyz"], "output": "apidoc"}
+    ]
+    project = write_config(root, data)
+    assert cli.main(["-c", str(project), "html"]) == 2
+    output = capsys.readouterr()
+    assert "Program 'no-such-tool-xyz' not found, check documents[api].command in the configuration" in output.err
+    assert "Traceback" not in output.out + output.err
 
 
 def test_external_tools(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture) -> None:

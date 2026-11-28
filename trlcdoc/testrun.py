@@ -88,7 +88,7 @@ def run_tests(cfg: Config) -> bool:
             # results of a previous run behind: they would be reported as the current ones.
             cfg.junit_file.unlink(missing_ok=True)
             started = time.time()
-            run_unchecked(tests["command"], cfg.root)
+            run_unchecked(tests["command"], cfg.root, source="tests.command")
             coverage_index = cfg.coverage_dir / "index.html"
             if "coverage" in tests and (
                 not coverage_index.is_file() or coverage_index.stat().st_mtime < started - MTIME_TOLERANCE

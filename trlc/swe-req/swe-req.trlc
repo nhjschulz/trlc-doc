@@ -110,13 +110,13 @@ section "trlcdoc" {
 
                     - 0 on success
                     - 1 if the project content has findings (failed tests, missing trace links)
-                    - 2 if the documentation could not be built
+                    - 2 if the documentation could not be built, e.g. the program of a configured command is missing
                     - 130 if it was interrupted (Ctrl+C), with a message instead of a traceback
                     '''
                 verification_criteria =
                     '''
-                    Run trlcdoc on a project without findings, with a failing test, with an invalid configuration and
-                    with an interrupt. Check the exit codes.
+                    Run trlcdoc on a project without findings, with a failing test, with an invalid configuration,
+                    with a missing program in a configured command and with an interrupt. Check the exit codes.
                     '''
                 valid_status = AbstractRequirements.VALID_STATUS.valid
             }
