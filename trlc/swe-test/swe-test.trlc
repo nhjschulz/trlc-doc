@@ -132,8 +132,10 @@ section "SW-Tests" {
                 - the tests step on a project with passing tests
                 - the tests step on a project with failing tests
                 - the check step with a missing configuration
+                - the tests step with a missing program in `tests.command`
+                - the html step with a missing program in a `command` document
 
-                Check the exit codes 0, 1 and 2.
+                Check the exit codes 0, 1 and 2, and that a missing program is named in the error without traceback.
                 '''
             verifies = [SwRequirements.sw_req_exit_code]
         }

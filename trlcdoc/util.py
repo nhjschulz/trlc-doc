@@ -91,7 +91,13 @@ def find_graphviz(purpose: str) -> str:
     return find_tool("dot", f"Graphviz is needed {purpose}, see https://graphviz.org.")
 
 
-def run(cmd: list[str], cwd: Path, env: dict[str, str] | None = None, stdin: str | None = None) -> int:
+def run(
+    cmd: list[str],
+    cwd: Path,
+    env: dict[str, str] | None = None,
+    stdin: str | None = None,
+    source: str | None = None,
+) -> int:
     # lobster-trace: SwRequirements.sw_req_exit_code
     """Run an external command and stop the build if it fails.
 
@@ -100,22 +106,31 @@ def run(cmd: list[str], cwd: Path, env: dict[str, str] | None = None, stdin: str
         cwd (Path): Working directory.
         env (dict[str, str] | None): Additional environment variables.
         stdin (str | None): Text passed to the standard input of the command.
+        source (str | None): Configuration entry of the command, e.g. 'tests.command', named in the error
+            message if the program can't be started. None for the tools trlcdoc runs itself.
 
     Returns:
         int: The exit code, which is always 0.
 
     Raises:
-        TrlcdocError: If the command returns a non-zero exit code.
+        TrlcdocError: If the program can't be started or the command returns a non-zero exit code.
     """
-    returncode = run_unchecked(cmd, cwd, env, stdin)
+    returncode = run_unchecked(cmd, cwd, env, stdin, source)
     if returncode != 0:
         raise TrlcdocError(f"Command failed with exit code {returncode}: {command_line(cmd)}")
     return returncode
 
 
-def run_unchecked(cmd: list[str], cwd: Path, env: dict[str, str] | None = None, stdin: str | None = None) -> int:
+def run_unchecked(
+    cmd: list[str],
+    cwd: Path,
+    env: dict[str, str] | None = None,
+    stdin: str | None = None,
+    source: str | None = None,
+) -> int:
     # lobster-trace: SwRequirements.sw_req_test_run
     # lobster-trace: SwRequirements.sw_req_verbose_output
+    # lobster-trace: SwRequirements.sw_req_exit_code
     """Run an external command and return its exit code.
 
     The command is always shown. Verbose output adds the working folder, the environment
@@ -127,9 +142,14 @@ def run_unchecked(cmd: list[str], cwd: Path, env: dict[str, str] | None = None, 
         cwd (Path): Working directory.
         env (dict[str, str] | None): Additional environment variables.
         stdin (str | None): Text passed to the standard input of the command.
+        source (str | None): Configuration entry of the command, e.g. 'tests.command', named in the error
+            message if the program can't be started. None for the tools trlcdoc runs itself.
 
     Returns:
         int: The exit code of the command.
+
+    Raises:
+        TrlcdocError: If the program is not found or not executable.
     """
     full_env = dict(os.environ)
     full_env.update(env or {})
@@ -147,9 +167,34 @@ def run_unchecked(cmd: list[str], cwd: Path, env: dict[str, str] | None = None, 
     sys.stdout.flush()
     sys.stderr.flush()
     started = time.monotonic()
-    returncode = subprocess.run(cmd, cwd=cwd, env=full_env, input=stdin, text=stdin is not None, check=False).returncode
+    try:
+        result = subprocess.run(cmd, cwd=cwd, env=full_env, input=stdin, text=stdin is not None, check=False)
+    except (FileNotFoundError, PermissionError) as error:
+        raise _start_error(cmd[0], error, source, full_env) from error
+    returncode = result.returncode
     LOG.debug("exit code %d%s after %.1f s", returncode, _signal_name(returncode), time.monotonic() - started)
     return returncode
+
+
+def _start_error(program: str, error: OSError, source: str | None, env: dict[str, str]) -> TrlcdocError:
+    # lobster-trace: SwRequirements.sw_req_exit_code
+    """Create the build error for a program that can't be started.
+
+    Verbose output shows the PATH the program was searched in.
+
+    Args:
+        program (str): The program of the command.
+        error (OSError): The error of the start, FileNotFoundError or PermissionError.
+        source (str | None): Configuration entry of the command, None for the tools trlcdoc runs itself.
+        env (dict[str, str]): Environment of the command.
+
+    Returns:
+        TrlcdocError: The error naming the program and what to check.
+    """
+    LOG.debug("PATH: %s", env.get("PATH", ""))
+    problem = "not found" if isinstance(error, FileNotFoundError) else "not executable"
+    check = "check the command" if source is None else f"check {source} in the configuration"
+    return TrlcdocError(f"Program '{program}' {problem}, {check} and the PATH.")
 
 
 def _signal_name(returncode: int) -> str:

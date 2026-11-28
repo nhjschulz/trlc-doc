@@ -251,7 +251,7 @@ def _write_page(cfg: Config, doc: dict[str, Any], src_dir: Path, copy_dirs: list
 
         case "html" | "command":
             if doc_type == "command":
-                run(doc["command"], cfg.root)
+                run(doc["command"], cfg.root, source=f"documents[{doc['id']}].command")
             html_source = cfg.html_source(doc)
             _require(html_source / "index.html", "generate it first")
             copy_dirs.append({"source": str(html_source), "destination": doc["id"]})
