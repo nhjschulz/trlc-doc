@@ -76,7 +76,7 @@ Each release tag `Vx.y.z` has its own copy, so pick the one that matches the
 trlcdoc version you use (the configuration may change incompatibly before 1.0):
 
 ```yaml
-# yaml-language-server: $schema=https://nhjschulz.github.io/trlc-doc/schema/V0.6.0/trlcdoc.schema.json
+# yaml-language-server: $schema=https://nhjschulz.github.io/trlc-doc/schema/V0.7.0/trlcdoc.schema.json
 ```
 
 The schema of the current `main` branch is available without a version:
@@ -124,7 +124,7 @@ site or without a web browser it stops with exit code `2`.
 
 Exit codes: `0` success, `1` content findings (failed tests, missing trace
 links, a wrong table of contents in `html.index`), `2` build or configuration
-error.
+error, `130` interrupted (Ctrl+C).
 
 ### 1.4 Validation
 
@@ -225,7 +225,7 @@ project:
 
 Each page footer also shows the date of the build and, if the project is a git
 repository, the output of `git describe --tags --always --dirty` and the branch,
-e.g. `Last updated on Nov 23, 2026 from V0.6.0-13-g6e9ca73-dirty on branch develop`:
+e.g. `Last updated on Nov 23, 2026 from V0.7.0-13-g6e9ca73-dirty on branch develop`:
 the nearest tag, the number of commits since it, the short commit hash and `-dirty`
 for uncommitted changes of tracked files. Without a tag it shows the short commit
 hash, with a detached HEAD (e.g. a tag checkout in CI) no branch. This needs no
@@ -1024,6 +1024,15 @@ uses `project.repository` and needs a git repository with the commit pushed.
 The project may be a subfolder of the repository, e.g. one of several example
 projects: the links contain the path of the project in the repository.
 
+Test results are an exception, online and offline: their records are generated
+into the output folder, which neither the repository nor the site contains. The
+items of a level whose `document` is a `test_results` document link to their
+row on the site page of that document instead, e.g.
+`sw_test_results/index.html#sw_test_result_report.rst-test_cli_result`. The link
+shows the record name, e.g. `test_cli_result`. The anchor of the row comes from
+the built-in converter `builtin:create_test_report_in_rst.py`; with a project
+converter without these anchors, the link opens the top of the page.
+
 ## 7. plantuml
 
 PlantUML renders the diagrams in TRLC records (during `convert`) and in
@@ -1321,7 +1330,21 @@ so stale files of a previous run do not remain.
 
 ## 10. Typical errors
 
-Configuration errors are listed without the leading `<file>:<line>:`.
+Configuration errors are listed without the leading `<file>:<line>:`. Errors and
+warnings go to the standard error output, everything else to the standard output.
+
+If the message doesn't explain the problem, run trlcdoc again with `-v`. It shows
+its decisions (steps, PlantUML source, report format), and for every tool it runs
+the working folder, the environment variables trlcdoc sets, the exit code and the
+duration. `-vv` adds details per item, e.g. every rewritten link of the tracing
+report, and the complete environment. Values of variables named like secrets
+(`TOKEN`, `SECRET`, `PASSWORD`, `KEY`, `CREDENTIAL`) and the user info of URLs are
+shown as `***`.
+
+```bash
+trlcdoc -v tests      # decisions, tool details and timings
+trlcdoc -vv trace     # also per-item details and the environment
+```
 
 | Message | Cause and fix |
 |---------|---------------|
@@ -1338,6 +1361,7 @@ Configuration errors are listed without the leading `<file>:<line>:`.
 | `Tool 'java' not found. A Java runtime is needed to run the PlantUML jar` | Install Java and put it on the `PATH`, or set `PLANTUML` to a PlantUML server URL, see [7](#7-plantuml). |
 | `Warning: The PlantUML picoweb server is not available, every diagram starts the jar instead.` | The local PlantUML server didn't start, the next line tells why, `<output>/plantuml/picoweb.log` has its output. The build continues, only slower. Set `plantuml.picoweb: false` to skip the server, see [7](#7-plantuml). |
 | `Tool 'dot' not found. Graphviz is needed ...` | Install [Graphviz](https://graphviz.org) and put its `bin` folder on the `PATH`. The plantuml step, the trace step (tracing policy diagram) and, with `trace.report: rst`, the html step need it. |
+| `Program 'x' not found, check tests.command in the configuration and the PATH.` | The program of `tests.command` or of a `command` document (named `documents[<id>].command`) is not installed or not on the `PATH`. `not executable` instead of `not found`: the file exists but can't be run. `-v` shows the `PATH`. |
 | lobster-doxygen: `... has requirements or justifications on file level.` | An `@implements` tag in the `@file` comment. Move it to a function, struct or class. |
 | `Tests without test case link (property ..., output ..., name pattern ...)` | Tests without test case link, see [5.3](#53-link-from-test-results-to-test-cases). |
 | `Tests linked to several test cases, which needs tests.link.array` | Set `array: true` and make `relates` an array in the model. |
@@ -1358,7 +1382,7 @@ A configuration example using all sections, with requirements, architecture, tes
 cases, test results, code tracing and a customized site.
 
 ```yaml
-# yaml-language-server: $schema=https://nhjschulz.github.io/trlc-doc/schema/V0.6.0/trlcdoc.schema.json
+# yaml-language-server: $schema=https://nhjschulz.github.io/trlc-doc/schema/V0.7.0/trlcdoc.schema.json
 
 project:
   name: pyTRLCConverter

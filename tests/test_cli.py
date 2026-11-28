@@ -81,18 +81,19 @@ def test_cli_help(option: str, capsys: pytest.CaptureFixture) -> None:
     assert cli.REPOSITORY in out
 
 
-@pytest.mark.parametrize("option", ["-v", "--version"])
-def test_cli_version(option: str, capsys: pytest.CaptureFixture) -> None:
-    """The version is shown with -v and --version.
+def test_cli_version(capsys: pytest.CaptureFixture) -> None:
+    """The version is shown with --version, -v is the short option of --verbose.
 
     Args:
-        option (str): Version option.
         capsys (pytest.CaptureFixture): pytest output capture.
     """
     with pytest.raises(SystemExit) as exit_info:
-        cli.main([option])
+        cli.main(["--version"])
     assert exit_info.value.code == 0
     assert capsys.readouterr().out == f"trlcdoc {__version__}\n"
+
+    # Parsed only: running 'trlcdoc -v' here would build this repository, including these tests.
+    assert cli._parse_args(["-v"]).verbose == 1
 
 
 def test_steps(project: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -156,11 +157,12 @@ def test_step_order(project: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     assert executed == ["check", "trace"]
 
 
-def test_exit_code(tmp_path: Path) -> None:
+def test_exit_code(tmp_path: Path, capsys: pytest.CaptureFixture) -> None:
     """The exit code is 0 on success, 1 on findings and 2 on build errors.
 
     Args:
         tmp_path (Path): pytest temporary folder.
+        capsys (pytest.CaptureFixture): pytest output capture.
     """
     passing = make_project(tmp_path / "passing")
     assert cli.main(["-c", str(passing), "tests"]) == 0
@@ -169,6 +171,34 @@ def test_exit_code(tmp_path: Path) -> None:
     assert cli.main(["-c", str(failing), "tests"]) == 1
 
     assert cli.main(["-c", str(tmp_path / "missing.yaml"), "check"]) == 2
+    capsys.readouterr()
+
+    # A missing program of a configured command is a build error, not a traceback.
+    root = tmp_path / "missing_program"
+    make_project(root)
+    data = base_config()
+    data["tests"] = {
+        "runner": "command",
+        "command": ["no-such-tool-xyz"],
+        "junit": "out/results.xml",
+        "link": data["tests"]["link"],
+    }
+    project = write_config(root, data)
+    assert cli.main(["-c", str(project), "tests"]) == 2
+    output = capsys.readouterr()
+    assert "Program 'no-such-tool-xyz' not found, check tests.command in the configuration" in output.err
+    assert "Traceback" not in output.out + output.err
+
+    # Only the command document and no tracing, so nothing else stops the html step first.
+    del data["trace"]
+    data["documents"] = [
+        {"id": "api", "title": "API", "type": "command", "command": ["no-such-tool-xyz"], "output": "apidoc"}
+    ]
+    project = write_config(root, data)
+    assert cli.main(["-c", str(project), "html"]) == 2
+    output = capsys.readouterr()
+    assert "Program 'no-such-tool-xyz' not found, check documents[api].command in the configuration" in output.err
+    assert "Traceback" not in output.out + output.err
 
 
 def test_external_tools(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture) -> None:
@@ -190,7 +220,7 @@ def test_external_tools(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys:
     jar.write_bytes(b"jar")
     monkeypatch.setenv("PLANTUML", str(jar))
     assert cli.main(["-c", str(project), "plantuml"]) == 2
-    assert "Tool 'java' not found" in capsys.readouterr().out
+    assert "Tool 'java' not found" in capsys.readouterr().err
 
     # A PlantUML server needs neither Java nor Graphviz.
     monkeypatch.setenv("PLANTUML", "https://plantuml.example.com/plantuml")
@@ -199,13 +229,13 @@ def test_external_tools(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys:
 
     # The tracing policy diagram needs Graphviz.
     assert cli.main(["-c", str(project), "trace"]) == 2
-    assert "Tool 'dot' not found. Graphviz is needed for the tracing policy diagram" in capsys.readouterr().out
+    assert "Tool 'dot' not found. Graphviz is needed for the tracing policy diagram" in capsys.readouterr().err
 
     # The reStructuredText tracing report adds sphinx.ext.graphviz to the site.
     data = base_config()
     data["trace"]["report"] = "rst"
     assert cli.main(["-c", str(write_config(root, data)), "html"]) == 2
-    assert "Graphviz is needed by the Sphinx extension sphinx.ext.graphviz" in capsys.readouterr().out
+    assert "Graphviz is needed by the Sphinx extension sphinx.ext.graphviz" in capsys.readouterr().err
 
 
 def test_output_option(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture) -> None:
@@ -247,13 +277,13 @@ def test_output_option(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: 
         (PACKAGE_DIR / "out", "must not be inside the trlcdoc package folder"),
     ):
         assert cli.main(["-c", str(project), "--output", str(output), "check"]) == 2
-        assert f"--output {output.resolve()}: {error}" in capsys.readouterr().out
+        assert f"--output {output.resolve()}: {error}" in capsys.readouterr().err
 
     data = base_config()
     data["paths"]["output"] = "."
     assert cli.main(["-c", str(write_config(root, data)), "--output", "out", "check"]) == 0
     assert cli.main(["-c", str(project), "check"]) == 2
-    assert "paths.output: must not be the project root" in capsys.readouterr().out
+    assert "paths.output: must not be the project root" in capsys.readouterr().err
 
 
 # Main *************************************************************************

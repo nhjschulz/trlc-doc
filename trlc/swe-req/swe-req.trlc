@@ -51,11 +51,11 @@ section "trlcdoc" {
                 description =
                     '''
                     The software shall show its version and exit successfully when called with the command line
-                    argument `-v` or `--version`.
+                    argument `--version`.
                     '''
                 verification_criteria =
                     '''
-                    Call trlcdoc with `-v` and `--version` and check that the version is shown and the exit code is 0.
+                    Call trlcdoc with `--version` and check that the version is shown and the exit code is 0.
                     '''
                 valid_status = AbstractRequirements.VALID_STATUS.valid
             }
@@ -110,12 +110,41 @@ section "trlcdoc" {
 
                     - 0 on success
                     - 1 if the project content has findings (failed tests, missing trace links)
-                    - 2 if the documentation could not be built
+                    - 2 if the documentation could not be built, e.g. the program of a configured command is missing
+                    - 130 if it was interrupted (Ctrl+C), with a message instead of a traceback
                     '''
                 verification_criteria =
                     '''
-                    Run trlcdoc on a project without findings, with a failing test and with an invalid configuration.
-                    Check the exit codes.
+                    Run trlcdoc on a project without findings, with a failing test, with an invalid configuration,
+                    with a missing program in a configured command and with an interrupt. Check the exit codes.
+                    '''
+                valid_status = AbstractRequirements.VALID_STATUS.valid
+            }
+
+            SwReq sw_req_verbose_output {
+                description =
+                    '''
+                    **Verbose output**
+
+                    On request, the software shall show additional output to aid debugging. With `-v` (`--verbose`),
+                    it shall show
+
+                    - its decisions
+                    - the working folder, input size, exit code and duration of each external tool
+                    - the environment variables it sets for an external tool
+
+                    With `-vv`, it shall also show per-item details, e.g. the rewritten links, and the full environment.
+
+                    trlcdoc's own verbose lines shall start with their level name. The output of tools, also of Sphinx,
+                    shall be passed through unchanged. Without `-v`, the output shall not change.
+                    Errors and warnings shall go to the standard error output, all other output to the standard output.
+                    The verbose output shall not change the results, and it shall not show the values of environment
+                    variables named like secrets or the user info of URLs.
+                    '''
+                verification_criteria =
+                    '''
+                    Run a step without `-v`, with `-v` and with `-vv`. Check the output, that the results are the same,
+                    and that secrets of environment variables and URLs are not shown.
                     '''
                 valid_status = AbstractRequirements.VALID_STATUS.valid
             }
@@ -293,11 +322,13 @@ section "trlcdoc" {
                     - test cases
                     - test results
 
-                    which projects can reference instead of requiring their own converter files.
+                    which projects can reference instead of requiring their own converter files. The reStructuredText
+                    converter for test results shall give every result an anchor, so links can lead to it.
                     '''
                 verification_criteria =
                     '''
-                    Convert documents of each kind using the built-in converters and check the output.
+                    Convert documents of each kind using the built-in converters and check the output, also the
+                    anchors of the test results.
                     '''
                 valid_status = AbstractRequirements.VALID_STATUS.valid
             }
@@ -435,12 +466,17 @@ section "trlcdoc" {
                     The software shall create an HTML tracing report. On request, the report shall link the items to
                     their sources in the project repository, also for a project in a subfolder of the repository. On
                     request, the report shall render the item descriptions as Markdown.
+
+                    Test results are generated into the output folder, which neither the repository nor the site
+                    contains. Their items shall link to their result on the site page of their test results document
+                    instead.
                     '''
                 verification_criteria =
                     '''
                     Create the tracing report offline and online, online also for a project in a subfolder of the
-                    repository. Check the item links of the reports. Create the report with and without Markdown
-                    rendering and check the descriptions.
+                    repository and with an output folder outside the repository. Check the item links of the reports,
+                    also of the test results. Create the report with and without Markdown rendering and check the
+                    descriptions.
                     '''
                 valid_status = AbstractRequirements.VALID_STATUS.valid
             }
@@ -452,12 +488,13 @@ section "trlcdoc" {
 
                     On request, the software shall include the tracing report as pages of the HTML site, one page per
                     trace level, instead of embedding the HTML tracing report. The links to the item sources shall work
-                    from the site pages.
+                    from the site pages. Test result items shall link to their result on the site page of their test
+                    results document.
                     '''
                 verification_criteria =
                     '''
                     Build a site with the tracing report as site pages. Check the start page with its title, the level
-                    pages with their items, the page header and the links to the item sources.
+                    pages with their items, the page header, the links to the item sources and to the test results.
                     '''
                 valid_status = AbstractRequirements.VALID_STATUS.valid
             }

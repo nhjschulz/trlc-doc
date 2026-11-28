@@ -4,7 +4,7 @@
 [![PyPI](https://img.shields.io/pypi/v/trlcdoc)](https://pypi.org/project/trlcdoc/)
 [![Tests](https://github.com/nhjschulz/trlc-doc/actions/workflows/test.yml/badge.svg)](https://github.com/nhjschulz/trlc-doc/actions/workflows/test.yml)
 [![Docs](https://github.com/nhjschulz/trlc-doc/actions/workflows/pages.yaml/badge.svg?branch=main)](https://nhjschulz.github.io/trlc-doc/)
-[![Project Status: WIP](https://www.repostatus.org/badges/latest/wip.svg)](https://www.repostatus.org/#wip)
+[![Project Status: Active](https://www.repostatus.org/badges/latest/active.svg)](https://www.repostatus.org/#active)
 
 Configurable documentation tooling for TRLC based projects.
 
@@ -24,7 +24,7 @@ The following 6 minute video gives you a quick overview of what trlcdoc offers:
 ![trlcdoc overview video](./trlcdoc-video.webp)
 ▶ [Watch the overview video on YouTube](https://www.youtube.com/watch?v=_ZVOgigi_ws) (6 min, AI generated)
 
-**Status**: alpha. The configuration may change incompatibly before 1.0.0.
+**Status**: beta. The configuration may still change incompatibly before 1.0.0.
 
 ## Goals
 
@@ -72,7 +72,7 @@ The table below shows the supported steps. Steps always execute in this order:
 | `show` | Opens the start page of the built site in the web browser. Not part of `all`. |
 
 Exit codes: `0` success, `1` content findings (failed tests, missing trace
-links), `2` build error. All generated files go to `paths.output`
+links), `2` build error, `130` interrupted (Ctrl+C). All generated files go to `paths.output`
 (default `build/trlcdoc`), never into this package folder.
 
 ## Usage
@@ -132,6 +132,8 @@ trlcdoc convert --format markdown   # Markdown export of the TRLC documents
 trlcdoc trace --online              # tracing report linked to the repository
 trlcdoc -c other.yaml check         # validate a configuration
 trlcdoc --output /tmp/site          # build into another folder, overrides paths.output
+trlcdoc -v tests                    # verbose: decisions, tool details and timings (-vv: per-item details)
+trlcdoc --version                   # show the trlcdoc version
 ```
 
 ## Configuration
@@ -150,7 +152,7 @@ Without the submodule, use the published schema of your trlcdoc release
 (one copy per tag `Vx.y.z`):
 
 ```yaml
-# yaml-language-server: $schema=https://nhjschulz.github.io/trlc-doc/schema/V0.6.0/trlcdoc.schema.json
+# yaml-language-server: $schema=https://nhjschulz.github.io/trlc-doc/schema/V0.7.0/trlcdoc.schema.json
 ```
 
 Users of Visual Studio Code can use the

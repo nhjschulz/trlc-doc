@@ -349,6 +349,14 @@ def test_trace_report_rst(tmp_path: Path, plantuml_jar: Path, monkeypatch: pytes
         assert not Path(link).is_absolute()
         assert (report_dir / link).resolve() == (root / "trlc" / "swe-req" / "swe-req.trlc").resolve()
 
+    # Test results link to their row on the site page, named by their record.
+    results = (report_dir / "sw_test_result.html").read_text(encoding="utf-8")
+    assert "sw_test_result_report.trlc" not in results
+    links = re.findall(r'<a class="reference external" href="(\.\./sw_test_results/[^"]+)">([^<]+)</a>', results)
+    assert links == [("../sw_test_results/index.html#sw_test_result_report.rst-test_hello_result", "test_hello_result")]
+    page, anchor = links[0][0].split("#")
+    assert f'<span id="{anchor}">' in (report_dir / page).read_text(encoding="utf-8")
+
 
 def test_page_placeholders_site(tmp_path: Path, plantuml_jar: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """A project start page with {documents} and pages linking with {page:<id>} work with both tracing report
@@ -544,7 +552,7 @@ def test_show(project: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.Cap
 
     # Without site.
     assert cli.main(["-c", str(project), "show"]) == 2
-    assert "run the html step first" in capsys.readouterr().out
+    assert "run the html step first" in capsys.readouterr().err
     assert not browser.urls
 
     output = project.parent / "build" / "trlcdoc"
@@ -562,7 +570,7 @@ def test_show(project: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.Cap
 
     monkeypatch.setattr(webbrowser, "get", no_browser)
     assert cli.main(["-c", str(project), "show"]) == 2
-    assert "No web browser found" in capsys.readouterr().out
+    assert "No web browser found" in capsys.readouterr().err
 
     # WSL: explorer.exe opens the Windows path of the page, also if it returns 1.
     commands: list[list[str]] = []
