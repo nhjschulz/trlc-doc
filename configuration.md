@@ -76,7 +76,7 @@ Each release tag `Vx.y.z` has its own copy, so pick the one that matches the
 trlcdoc version you use (the configuration may change incompatibly before 1.0):
 
 ```yaml
-# yaml-language-server: $schema=https://nhjschulz.github.io/trlc-doc/schema/V0.6.0/trlcdoc.schema.json
+# yaml-language-server: $schema=https://nhjschulz.github.io/trlc-doc/schema/V0.7.0/trlcdoc.schema.json
 ```
 
 The schema of the current `main` branch is available without a version:
@@ -225,7 +225,7 @@ project:
 
 Each page footer also shows the date of the build and, if the project is a git
 repository, the output of `git describe --tags --always --dirty` and the branch,
-e.g. `Last updated on Nov 23, 2026 from V0.6.0-13-g6e9ca73-dirty on branch develop`:
+e.g. `Last updated on Nov 23, 2026 from V0.7.0-13-g6e9ca73-dirty on branch develop`:
 the nearest tag, the number of commits since it, the short commit hash and `-dirty`
 for uncommitted changes of tracked files. Without a tag it shows the short commit
 hash, with a detached HEAD (e.g. a tag checkout in CI) no branch. This needs no
@@ -1382,7 +1382,7 @@ A configuration example using all sections, with requirements, architecture, tes
 cases, test results, code tracing and a customized site.
 
 ```yaml
-# yaml-language-server: $schema=https://nhjschulz.github.io/trlc-doc/schema/V0.6.0/trlcdoc.schema.json
+# yaml-language-server: $schema=https://nhjschulz.github.io/trlc-doc/schema/V0.7.0/trlcdoc.schema.json
 
 project:
   name: pyTRLCConverter
