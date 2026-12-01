@@ -95,10 +95,13 @@ jobs:
         if: runner.os == 'macOS'
         run: brew install doxygen graphviz
 
-      - name: Install trlcdoc with test dependencies
+      - name: Install trlcdoc with test and doc dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -e .[test]
+          pip install -e .[test,doc]
 
       - name: Run tests
         run: pytest -v --cov=trlcdoc --cov-report=term
+
+      - name: Test Documentation build
+        run: trlcdoc --verbose
