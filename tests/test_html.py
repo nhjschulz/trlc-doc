@@ -307,6 +307,52 @@ def test_html_customization(tmp_path: Path, plantuml_jar: Path, monkeypatch: pyt
     assert not (html / ".doctrees").exists()
 
 
+def _assert_result_colors(html: Path) -> None:
+    """Check that the test results page shows PASSED with a color the page loads.
+
+    Args:
+        html (Path): The HTML folder of the site.
+    """
+    results = (html / "sw_test_results" / "index.html").read_text(encoding="utf-8")
+    assert '<span class="green">PASSED</span>' in results
+    assert 'href="../_static/trlcdoc.css' in results
+    stylesheet = (html / "_static" / "trlcdoc.css").read_text(encoding="utf-8")
+    assert ".green {\n    color: green;\n}" in stylesheet
+    assert ".red {\n    color: red;\n}" in stylesheet
+
+
+def test_html_result_colors(
+    site: dict[str, Any], tmp_path: Path, plantuml_jar: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The test result colors are loaded with the default theme and with another theme whose project Sphinx
+    configuration assigns html_css_files.
+
+    Args:
+        site (dict[str, Any]): The built site with the default theme.
+        tmp_path (Path): pytest temporary folder.
+        plantuml_jar (Path): The PlantUML jar.
+        monkeypatch (pytest.MonkeyPatch): pytest monkeypatch.
+    """
+    _assert_result_colors(site["html"])
+    # haiku keeps its layout stylesheet.
+    assert 'href="../_static/custom.css' in _page(site, "sw_test_results/index.html")
+
+    root = tmp_path / "project"
+    make_project(root)
+    (root / "docs").mkdir()
+    (root / "docs" / "conf.py").write_text("html_css_files = ['project.css']\n", encoding="utf-8")
+    data = base_config()
+    data["html"] = {"theme": "classic", "conf": "docs/conf.py"}
+    monkeypatch.setenv("PLANTUML", str(plantuml_jar))
+    assert cli.main(["-c", str(write_config(root, data)), "all"]) == 0
+
+    html = root / "build" / "trlcdoc" / "html"
+    _assert_result_colors(html)
+    results = (html / "sw_test_results" / "index.html").read_text(encoding="utf-8")
+    assert 'href="../_static/project.css' in results
+    assert "custom.css" not in results
+
+
 def test_trace_report_rst(tmp_path: Path, plantuml_jar: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """The tracing report is included as site pages, one per trace level.
 

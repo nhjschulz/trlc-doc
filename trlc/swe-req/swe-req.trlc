@@ -577,6 +577,9 @@ section "trlcdoc" {
 
                     Project pages shall be able to refer to files of the project independent of their location in the
                     site. A project page shall be able to disable this, to show the placeholder text itself.
+
+                    The software shall show the test results PASSED in green and FAILED in red with every Sphinx theme,
+                    also if the project Sphinx configuration sets its own stylesheets.
                     '''
                 verification_criteria =
                     '''
@@ -589,6 +592,10 @@ section "trlcdoc" {
                     - a project page with disabled placeholder replacement
 
                     Check the pages and the applied configuration.
+
+                    Build a site with test results with the default theme and with another theme and a Sphinx
+                    configuration that sets its own stylesheets. Check that the test results page loads the result
+                    colors.
                     '''
                 valid_status = AbstractRequirements.VALID_STATUS.valid
             }
