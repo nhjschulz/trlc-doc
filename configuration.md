@@ -1104,7 +1104,7 @@ html:
 
 | Key          | Default | Meaning and impact |
 |--------------|---------|--------------------|
-| `theme`      | `haiku` | Sphinx `html_theme`. trlcdoc's `custom.css` is only applied to `haiku`. Other themes must be installed in the environment, and usually also listed in `extensions` (e.g. `sphinx_rtd_theme`). |
+| `theme`      | `haiku` | Sphinx `html_theme`. trlcdoc's layout stylesheet `custom.css` is only applied to `haiku`; its `trlcdoc.css` with the PASSED/FAILED colors of the test results is loaded with every theme. Other themes must be installed in the environment, and usually also listed in `extensions` (e.g. `sphinx_rtd_theme`). |
 | `extensions` | `[]`    | Sphinx extensions added to the ones trlcdoc always loads (`myst_parser` for Markdown, `sphinxcontrib.plantuml` for diagrams). They must be installed in the environment. |
 | `extra_conf` | `{}`    | Sphinx configuration values, set as variables in trlcdoc's `conf.py` (see [8.2](#82-conf-project-sphinx-configuration)). Any value that YAML can express: strings, numbers, lists, dicts. |
 

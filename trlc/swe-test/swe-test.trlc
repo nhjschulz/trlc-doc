@@ -724,6 +724,18 @@ section "SW-Tests" {
             verifies = [SwRequirements.sw_req_html_customization, SwRequirements.sw_req_documents]
         }
 
+        SwTestCase tc_html_result_colors {
+            description =
+                '''
+                **Test result colors with different themes** (`tests/test_html.py`)
+
+                Check that the test results page of the site with the default theme `haiku`, and of a separate site with
+                the theme `classic` and a Sphinx configuration that assigns `html_css_files`, loads `trlcdoc.css` and
+                its rules for the PASSED and FAILED colors.
+                '''
+            verifies = [SwRequirements.sw_req_html_customization]
+        }
+
         SwTestCase tc_html_version_info {
             description =
                 '''

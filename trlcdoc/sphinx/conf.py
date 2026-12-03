@@ -100,11 +100,14 @@ globals().update(_SETTINGS["extra_conf"])
 
 def _trlcdoc_setup(app: Any) -> None:
     # lobster-trace: SwRequirements.sw_req_html_site
-    """Register the trlcdoc build hooks.
+    # lobster-trace: SwRequirements.sw_req_html_customization
+    """Register the trlcdoc build hooks and the theme independent stylesheet.
 
     Args:
         app (Any): The Sphinx application.
     """
+    # Not in html_css_files: a project Sphinx configuration may assign that list.
+    app.add_css_file("trlcdoc.css")
     app.connect("builder-inited", _copy_dirs)
     # After the Sphinx title collector (priority 500), which takes the title from the first heading.
     app.connect("doctree-read", _page_title, priority=600)

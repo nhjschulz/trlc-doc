@@ -1,0 +1,10 @@
+/* trlcdoc styles for every Sphinx theme, the haiku layout is in custom.css. */
+
+/* Roles of s5defs.txt, used by the test results report for PASSED and FAILED. */
+.red {
+    color: red;
+}
+
+.green {
+    color: green;
+}
